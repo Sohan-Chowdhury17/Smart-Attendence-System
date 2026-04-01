@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}QR Scan{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+    <div class="auth-card" style="max-width:440px">
+        <div class="auth-logo">
+            <span class="logo-icon-lg">📱</span>
+            <h2>SmartAttend</h2>
+            <p>QR Attendance Backup</p>
+        </div>
+
+        {% if error %}
+        <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        {% if success %}
+        <div class="alert alert-success">✅ {{ success }}</div>
+        {% endif %}
+
+        {% if sess and not success %}
+        <div class="session-info-card">
+            <strong>{{ sess.subject_name }}</strong><br>
+            Room {{ sess.room }} &nbsp;|&nbsp; {{ sess.start_time }}–{{ sess.end_time }}
+        </div>
+
+        <form method="POST" class="auth-form">
+            <input type="hidden" name="token" value="{{ token }}">
+            <div class="form-group">
+                <label>Roll Number</label>
+                <input type="text" name="roll_no" required class="form-input" placeholder="CSE2021001" autofocus>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" required class="form-input" placeholder="your@student.edu">
+            </div>
+            <button type="submit" class="btn btn-primary btn-full">✅ Mark My Attendance</button>
+        </form>
+        {% elif not sess and not error %}
+        <div class="alert alert-info">Scan a valid QR code to proceed.</div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

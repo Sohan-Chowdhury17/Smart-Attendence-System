@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block page_title %}Attendance Reports{% endblock %}
+
+{% block content %}
+<!-- Low Attendance Alert Banner -->
+{% if low_attendance %}
+<div class="card alert-card" style="margin-bottom:1rem;border-left:4px solid var(--danger)">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+        <h4 style="margin: 0;">⚠️ Low Attendance Alert ({{ low_attendance|length }} students below {{ config.LOW_ATTENDANCE_THRESHOLD if config else 75 }}%)</h4>
+        <button type="button" class="btn btn-danger btn-sm" id="btnSendAlerts" onclick="submitAlerts()" disabled>✉ Send Alerts to Selected</button>
+    </div>
+    
+    <form id="formAlerts" method="POST" action="{{ url_for('reports.send_batch_alerts') }}">
+        <div class="table-wrapper" style="max-height:250px">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 40px; text-align: center;">
+                            <input type="checkbox" id="selectAllAlerts" onclick="toggleAllAlerts(this)">
+                        </th>
+                        <th>Student</th><th>Roll No</th><th>Subject</th><th>Attendance %</th><th>Email</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for r in low_attendance %}
+                <tr>
+                    <td style="text-align: center;">
+                        <input type="checkbox" name="selected_alerts" value="{{ r.student_id }}:{{ r.subject_id }}" onchange="updateAlertButton()">
+                    </td>
+                    <td>{{ r.name }}</td><td>{{ r.roll_no }}</td><td>{{ r.subject_name }}</td>
+                    <td><span class="badge badge-danger">{{ "%.1f"|format(r.pct) }}%</span></td>
+                    <td>{{ r.email }}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </form>
+</div>
+
+<script>
+function toggleAllAlerts(master) {
+    const checkboxes = document.getElementsByName('selected_alerts');
+    for (let cb of checkboxes) {
+        cb.checked = master.checked;
+    }
+    updateAlertButton();
+}
+
+function updateAlertButton() {
+    const checkboxes = document.getElementsByName('selected_alerts');
+    let checkedCount = 0;
+    for (let cb of checkboxes) {
+        if (cb.checked) checkedCount++;
+    }
+    const btn = document.getElementById('btnSendAlerts');
+    btn.disabled = checkedCount === 0;
+    btn.innerText = `✉ Send Alerts to Selected (${checkedCount})`;
+}
+
+function submitAlerts() {
+    if (confirm('Are you sure you want to send email alerts to the selected students?')) {
+        document.getElementById('formAlerts').submit();
+    }
+}
+</script>
+{% endif %}
+
+<!-- Filters -->
+<div class="card" style="margin-bottom:1rem">
+    <form method="GET" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Department</label>
+                <select name="department" class="form-input">
+                    <option value="">All Departments</option>
+                    {% for d in depts %}
+                    <option value="{{ d.department }}" {% if sel_dept == d.department %}selected{% endif %}>
+                        {{ d.department }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="width:120px">
+                <label>Year</label>
+                <select name="year" class="form-input">
+                    <option value="">All Years</option>
+                    {% for y in years %}
+                    <option value="{{ y.year }}" {% if sel_year == y.year %}selected{% endif %}>
+                        Year {{ y.year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Subject</label>
+                <select name="subject_id" class="form-input">
+                    <option value="">All Subjects</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.subject_id }}" 
+                            data-dept="{{ s.department }}" 
+                            data-year="{{ s.year }}"
+                            {% if sel_subject == s.subject_id %}selected{% endif %}>
+                        {{ s.subject_name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Student</label>
+                <select name="student_id" class="form-input">
+                    <option value="">All Students</option>
+                    {% for s in students %}
+                    <option value="{{ s.student_id }}" 
+                            data-dept="{{ s.department }}" 
+                            data-year="{{ s.year }}"
+                            {% if sel_student == s.student_id %}selected{% endif %}>
+                        {{ s.name }} ({{ s.roll_no }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>From Date</label>
+                <input type="date" name="date_from" value="{{ date_from }}" class="form-input">
+            </div>
+            <div class="form-group">
+                <label>To Date</label>
+                <input type="date" name="date_to" value="{{ date_to }}" class="form-input">
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">🔍 Filter</button>
+            <a href="{{ url_for('reports.index') }}" class="btn btn-secondary">Reset</a>
+            <a href="{{ url_for('reports.export_csv', student_id=sel_student or '', subject_id=sel_subject or '', department=sel_dept or '', year=sel_year or '', date_from=date_from, date_to=date_to) }}"
+               class="btn btn-info">⬇ CSV</a>
+            <a href="{{ url_for('reports.export_excel', student_id=sel_student or '', subject_id=sel_subject or '', department=sel_dept or '', year=sel_year or '', date_from=date_from, date_to=date_to) }}"
+               class="btn btn-success">⬇ Excel</a>
+        </div>
+    </form>
+</div>
+
+<!-- Records Table -->
+<div class="card">
+    <div class="card-header">
+        <h3>Results ({{ records|length }} records)</h3>
+    </div>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr><th>Date</th><th>Student</th><th>Roll No</th><th>Dept</th><th>Year</th><th>Subject</th>
+                    <th>Room</th><th>Time</th><th>Status</th><th>Confidence</th><th>Method</th></tr>
+            </thead>
+            <tbody>
+            {% for r in records %}
+            <tr>
+                <td>{{ r.date }}</td>
+                <td>{{ r.student_name }}</td>
+                <td><code>{{ r.roll_no }}</code></td>
+                <td><small>{{ r.department }}</small></td>
+                <td>{{ r.year }}</td>
+                <td>{{ r.subject_name }}</td>
+                <td>{{ r.room }}</td>
+                <td>{{ r.time }}</td>
+                <td>
+                    <span class="badge badge-{% if r.status=='Present' %}success{% elif r.status=='QR' %}info{% else %}danger{% endif %}">
+                        {{ r.status }}
+                    </span>
+                </td>
+                <td>{% if r.confidence_score %}{{ "%.1f"|format(r.confidence_score) }}%{% else %}—{% endif %}</td>
+                <td><small>{{ r.marked_by }}</small></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="9" class="empty-row">No records found for selected filters.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const deptSelect = document.querySelector('select[name="department"]');
+    const yearSelect = document.querySelector('select[name="year"]');
+    const studentSelect = document.querySelector('select[name="student_id"]');
+    const subjectSelect = document.querySelector('select[name="subject_id"]');
+
+    function filterDropdowns() {
+        const dept = deptSelect.value;
+        const year = yearSelect.value;
+
+        // Filter Students
+        Array.from(studentSelect.options).forEach(opt => {
+            if (!opt.value) return; // Skip "All"
+            const oDept = opt.getAttribute('data-dept');
+            const oYear = opt.getAttribute('data-year');
+            const show = (!dept || oDept === dept) && (!year || oYear === year.toString());
+            opt.style.display = show ? '' : 'none';
+            if (!show && opt.selected) studentSelect.value = "";
+        });
+
+        // Filter Subjects
+        Array.from(subjectSelect.options).forEach(opt => {
+            if (!opt.value) return; // Skip "All"
+            const oDept = opt.getAttribute('data-dept');
+            const oYear = opt.getAttribute('data-year');
+            const show = (!dept || oDept === dept) && (!year || oYear === year.toString());
+            opt.style.display = show ? '' : 'none';
+            if (!show && opt.selected) subjectSelect.value = "";
+        });
+    }
+
+    deptSelect.addEventListener('change', filterDropdowns);
+    yearSelect.addEventListener('change', filterDropdowns);
+    
+    // Run once on load if filters are pre-selected
+    filterDropdowns();
+});
+</script>
+{% endblock %}

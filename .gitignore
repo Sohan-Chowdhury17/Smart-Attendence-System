@@ -1,0 +1,36 @@
+# Environment variables and secrets
+.env
+secret.key
+
+# SQLite Database (Contains User Passwords, Emails, Attendance records)
+database/*.db
+database/*.sqlite
+database/*.sqlite3
+
+# Biometric Data (PII/Privacy concerns)
+dataset/
+encodings/
+
+# Logs
+logs/
+*.log
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Virtual Environments
+venv/
+env/
+.venv/
+
+# Ignore artifact directories created by tools
+.gemini/

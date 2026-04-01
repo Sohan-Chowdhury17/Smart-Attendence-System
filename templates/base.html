@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>{% block title %}SmartAttend{% endblock %} | Smart Attendance System</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{% if session.user_id %}
+<!-- ── Sidebar ───────────────────────────────────────────────── -->
+<aside class="sidebar">
+    <div class="sidebar-logo">
+        <span class="logo-icon">🎓</span>
+        <span class="logo-text">SmartAttend</span>
+    </div>
+
+    <nav class="sidebar-nav">
+        <a href="{{ url_for('sessions.list_sessions') }}"
+           class="nav-item {% if request.blueprint == 'sessions' %}active{% endif %}">
+            <span class="nav-icon">📅</span> Sessions
+        </a>
+        <a href="{{ url_for('students.list_students') }}"
+           class="nav-item {% if request.blueprint == 'students' %}active{% endif %}">
+            <span class="nav-icon">👨‍🎓</span> Students
+        </a>
+        <a href="{{ url_for('reports.index') }}"
+           class="nav-item {% if request.blueprint == 'reports' %}active{% endif %}">
+            <span class="nav-icon">📊</span> Reports
+        </a>
+        <a href="{{ url_for('reports.audit_log') }}"
+           class="nav-item {% if request.endpoint == 'reports.audit_log' %}active{% endif %}">
+            <span class="nav-icon">🔍</span> Audit Log
+        </a>
+
+        {% if session.get('user_role') == 'admin' %}
+        <div style="margin: 1rem 0 0.5rem 1rem; font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.05em;">Admin Controls</div>
+        <a href="{{ url_for('students.register') }}"
+           class="nav-item {% if request.endpoint == 'students.register' %}active{% endif %}">
+            <span class="nav-icon">👨‍🎓</span> Register Student
+        </a>
+        <a href="{{ url_for('auth.list_teachers') }}"
+           class="nav-item {% if request.endpoint == 'auth.list_teachers' or request.endpoint == 'auth.register_teacher' or request.endpoint == 'auth.edit_teacher' %}active{% endif %}">
+            <span class="nav-icon">👔</span> Manage Teachers
+        </a>
+        {% endif %}
+    </nav>
+
+    <div class="sidebar-footer">
+        <div class="user-chip">
+            <span class="user-avatar">{{ session.user_name[0]|upper }}</span>
+            <div>
+                <div class="user-name">{{ session.user_name }}</div>
+                <div class="user-role badge-{{ session.user_role }}">{{ session.user_role|capitalize }}</div>
+            </div>
+        </div>
+        <a href="{{ url_for('auth.logout') }}" class="btn-logout">Logout</a>
+    </div>
+</aside>
+
+<!-- ── Main Content ──────────────────────────────────────────── -->
+<main class="main-content">
+    <div class="topbar">
+        <div class="topbar-left">
+            {% block back_link %}{% endblock %}
+            <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
+        </div>
+        <div class="topbar-right">{% block topbar_actions %}{% endblock %}</div>
+    </div>
+
+    <!-- Flash messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="flash-container">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ category }}">
+            {{ message }}
+            <button class="close-alert" onclick="this.parentElement.remove()">×</button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div class="content-body">
+        {% block content %}{% endblock %}
+    </div>
+</main>
+
+{% else %}
+<!-- Not logged in: render just the block -->
+{% block auth_content %}{% endblock %}
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

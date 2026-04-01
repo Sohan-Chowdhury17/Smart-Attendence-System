@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Register Student{% endblock %}
+{% block page_title %}Register New Student{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('students.list_students') }}" class="btn-back" title="Back to Students">⬅️</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px">
+    <div class="card-header"><h3>Student Registration Form</h3></div>
+    <form method="POST" action="{{ url_for('students.register') }}" class="form-card">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Full Name *</label>
+                <input type="text" name="name" required class="form-input" placeholder="Rahul Kumar">
+            </div>
+            <div class="form-group">
+                <label>Roll Number *</label>
+                <input type="text" name="roll_no" required class="form-input" placeholder="CSE2021001">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Department *</label>
+                <select name="department" required class="form-input">
+                    <option value="">-- Select --</option>
+                    <option>CSE</option><option>ECE</option><option>ME</option>
+                    <option>CE</option><option>EE</option><option>IT</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Year *</label>
+                <select name="year" required class="form-input">
+                    <option value="1">1st Year</option><option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option><option value="4">4th Year</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Email Address *</label>
+                <input type="email" name="email" required class="form-input" placeholder="student@college.edu">
+            </div>
+            <div class="form-group">
+                <label>Phone</label>
+                <input type="text" name="phone" class="form-input" placeholder="9876543210">
+            </div>
+        </div>
+
+        <div class="form-group consent-box">
+            <label class="checkbox-label">
+                <input type="checkbox" name="consent" required id="consent_cb">
+                <span>
+                    I confirm that this student gives <strong>informed consent</strong> for biometric
+                    (face image) data collection, storage, and use for attendance purposes, as per
+                    applicable privacy regulations.
+                </span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Register & Proceed to Face Capture →</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

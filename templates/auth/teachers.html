@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Manage Teachers{% endblock %}
+{% block page_title %}Teacher Management{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('auth.register_teacher') }}" class="btn btn-primary">+ Register New Teacher</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1rem;">
+    <form method="GET" action="{{ url_for('auth.list_teachers') }}" class="filter-form" style="display: flex; gap: 1rem; align-items: flex-end; padding: 1rem;">
+        <div class="form-group" style="margin-bottom: 0; flex: 1;">
+            <label class="form-label" for="department">Filter by Department</label>
+            <select name="department" id="department" class="form-input">
+                <option value="">All Departments</option>
+                {% for d in depts %}
+                <option value="{{ d.department }}" {% if sel_dept == d.department %}selected{% endif %}>
+                    {{ d.department }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-primary">🔍 Filter</button>
+        <a href="{{ url_for('auth.list_teachers') }}" class="btn btn-secondary">Reset</a>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Registered Teachers</h3>
+    </div>
+    
+    <div style="overflow-x: auto;">
+        <table style="width: 100%; border-collapse: collapse; text-align: left;">
+            <thead>
+                <tr style="border-bottom: 2px solid var(--border);">
+                    <th style="padding: 1rem; color: var(--text-muted);">Name</th>
+                    <th style="padding: 1rem; color: var(--text-muted);">Email</th>
+                    <th style="padding: 1rem; color: var(--text-muted);">Dept</th>
+                    <th style="padding: 1rem; color: var(--text-muted);">Qualification</th>
+                    <th style="padding: 1rem; color: var(--text-muted);">Registered On</th>
+                    <th style="padding: 1rem; color: var(--text-muted); text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in teachers %}
+                <tr style="border-bottom: 1px solid var(--border);">
+                    <td style="padding: 1rem; font-weight: 500;">{{ t.name }}</td>
+                    <td style="padding: 1rem;">{{ t.email }}</td>
+                    <td style="padding: 1rem;"><span class="badge badge-info">{{ t.department or '—' }}</span></td>
+                    <td style="padding: 1rem;">{{ t.qualification or '—' }}</td>
+                    <td style="padding: 1rem;">{{ t.created_at[:10] }}</td>
+                    <td style="padding: 1rem; text-align: right; display: flex; justify-content: flex-end; gap: 0.5rem;">
+                        <a href="{{ url_for('auth.edit_teacher', teacher_id=t.user_id) }}" class="btn btn-sm btn-secondary">Edit</a>
+                        
+                        <form method="POST" action="{{ url_for('auth.delete_teacher', teacher_id=t.user_id) }}" style="margin: 0;" onsubmit="return confirm('Are you sure you want to delete {{ t.name }}? Their subjects will be reassigned to you.');">
+                            <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="padding: 2rem; text-align: center; color: var(--text-muted);">
+                        No teachers found. <a href="{{ url_for('auth.register_teacher') }}">Register one now</a>.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

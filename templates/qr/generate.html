@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}QR Attendance{% endblock %}
+{% block page_title %}QR Code - {{ sess.subject_name }}{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('sessions.session_detail', session_id=sess.session_id) }}" class="btn-back" title="Back to Session Detail">⬅️</a>
+{% endblock %}
+
+{% block content %}
+<div class="qr-split">
+    <div class="card qr-display-card">
+        <div class="card-header"><h3>📱 QR Code for Attendance</h3></div>
+        <div class="qr-meta">
+            <div><strong>Subject:</strong> {{ sess.subject_name }}</div>
+            <div><strong>Room:</strong> {{ sess.room }}</div>
+            <div><strong>Time:</strong> {{ sess.start_time }} – {{ sess.end_time }}</div>
+            <div class="badge badge-warning">Expires in {{ expiry }} minutes</div>
+        </div>
+        <div class="qr-image-wrap">
+            <img src="data:image/png;base64,{{ qr_b64 }}" alt="QR Code" class="qr-image">
+        </div>
+        <p class="qr-hint">Students scan this QR code and enter their Roll No + Email to mark attendance.</p>
+        <a href="{{ url_for('qr.generate_qr', session_id=sess.session_id) }}" class="btn btn-secondary">🔄 Regenerate</a>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Create Session{% endblock %}
+{% block page_title %}Create Class Session{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('sessions.list_sessions') }}" class="btn-back" title="Back to Sessions">⬅️</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:600px">
+    <div class="card-header"><h3>New Session</h3></div>
+    <form method="POST" action="{{ url_for('sessions.create_session') }}" class="form-card">
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Filter Dept</label>
+                <select id="filterDept" class="form-input" onchange="filterSubjects()">
+                    <option value="">All Departments</option>
+                    {% for d in streams %}
+                    <option value="{{ d.department }}">{{ d.department }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Filter Year</label>
+                <select id="filterYear" class="form-input" onchange="filterSubjects()">
+                    <option value="">All Years</option>
+                    <option value="1">1st Year</option>
+                    <option value="2">2nd Year</option>
+                    <option value="3">3rd Year</option>
+                    <option value="4">4th Year</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label style="display: flex; justify-content: space-between; align-items: baseline;">
+                <span>Subject *</span>
+                {% if session.get('user_role') == 'admin' %}
+                <a href="{{ url_for('sessions.create_subject') }}" style="font-size: 0.85rem; font-weight: 500; color: var(--primary); text-decoration: none;">+ Add New Subject</a>
+                {% endif %}
+            </label>
+            <select name="subject_id" id="subjectSelect" required class="form-input">
+                <option value="">-- Select Subject --</option>
+                {% for s in subjects %}
+                <option value="{{ s.subject_id }}" 
+                        data-dept="{{ s.department }}" 
+                        data-year="{{ s.year }}">
+                    {{ s.subject_name }} ({{ s.subject_code }}) — {{ s.teacher_name }} [Yr {{ s.year }}]
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <script>
+        function filterSubjects() {
+            const dept = document.getElementById('filterDept').value;
+            const year = document.getElementById('filterYear').value;
+            const select = document.getElementById('subjectSelect');
+            const options = select.options;
+
+            for (let i = 1; i < options.length; i++) {
+                const opt = options[i];
+                const optDept = opt.getAttribute('data-dept');
+                const optYear = opt.getAttribute('data-year');
+                
+                let show = true;
+                if (dept && optDept !== dept) show = false;
+                if (year && optYear !== year) show = false;
+                
+                opt.style.display = show ? 'block' : 'none';
+            }
+            select.value = ""; // Reset selection when filtering
+        }
+        </script>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Room *</label>
+                <input type="text" name="room" required class="form-input" placeholder="101">
+            </div>
+            <div class="form-group">
+                <label>Date *</label>
+                <input type="date" name="session_date" required class="form-input" value="{{ today }}">
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Start Time *</label>
+                <input type="time" name="start_time" required class="form-input">
+            </div>
+            <div class="form-group">
+                <label>End Time *</label>
+                <input type="time" name="end_time" required class="form-input">
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{{ url_for('sessions.list_sessions') }}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Create Session</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

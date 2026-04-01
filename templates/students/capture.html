@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+{% block title %}Face Capture{% endblock %}
+{% block page_title %}Face Capture - {{ student.name }}{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('students.list_students') }}" class="btn-back" title="Back to Students">⬅️</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.capture-container {
+    display: grid;
+    grid-template-columns: 1fr 300px;
+    gap: 1.5rem;
+}
+.camera-panel {
+    background: #0a0a1a;
+    border-radius: var(--radius);
+    overflow: hidden;
+    position: relative;
+    aspect-ratio: 4/3;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+#videoEl { 
+    width: 100%; 
+    height: 100%; 
+    object-fit: cover; 
+    display: none;
+    transform: scaleX(-1); /* mirror */
+}
+.camera-placeholder {
+    color: var(--text-muted);
+    text-align: center;
+}
+.camera-placeholder .icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+}
+.side-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+.progress-container {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem;
+    text-align: center;
+}
+.progress-text {
+    font-size: 1.25rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+.progress-text span {
+    color: var(--primary);
+}
+.progress-bar-bg {
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 0.5rem;
+}
+.progress-bar-fill {
+    height: 100%;
+    background: var(--success);
+    width: 0%;
+    transition: width 0.3s ease;
+}
+.capture-btn {
+    padding: 1rem;
+    font-size: 1.1rem;
+    border-radius: var(--radius);
+}
+#canvasEl { display: none; }
+@media (max-width: 768px) {
+    .capture-container { grid-template-columns: 1fr; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom: 1.5rem">
+    <div class="info-grid four-col">
+        <div><strong>Name:</strong><br>{{ student.name }}</div>
+        <div><strong>Roll No:</strong><br>{{ student.roll_no }}</div>
+        <div><strong>Dept:</strong><br>{{ student.department }}</div>
+        <div><strong>ID:</strong><br>{{ student.student_id }}</div>
+    </div>
+</div>
+
+<div class="capture-container">
+    <!-- Camera View -->
+    <div class="camera-panel">
+        <div class="camera-placeholder" id="placeholder">
+            <span class="icon">📷</span>
+            <p>Camera is disabled</p>
+            <p style="font-size:0.85rem;margin-top:0.5rem">Click "Enable Camera" to begin</p>
+        </div>
+        <video id="videoEl" autoplay playsinline muted></video>
+        <canvas id="canvasEl"></canvas>
+    </div>
+
+    <!-- Controls -->
+    <div class="side-panel">
+        <button id="enableBtn" class="btn btn-primary btn-full capture-btn" onclick="startCamera()">
+            1. Enable Camera
+        </button>
+        
+        <button id="captureBtn" class="btn btn-success btn-full capture-btn" onclick="startCaptureSeq()" style="display:none" disabled>
+            2. Start Capture
+        </button>
+
+        <div class="progress-container">
+            <div class="progress-text"><span id="countDisplay">0</span> / 30</div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
+            <small class="text-muted" id="statusText">Waiting for camera...</small>
+        </div>
+
+        <form method="POST" action="{{ url_for('students.train_student', student_id=student.student_id) }}" id="trainForm" style="display:none">
+            <div class="alert alert-success" style="margin-bottom:1rem">
+                All 30 images captured successfully!
+            </div>
+            <button type="submit" class="btn btn-warning btn-full capture-btn">
+                3. Train Face Model
+            </button>
+        </form>
+        
+        <a href="{{ url_for('students.list_students') }}" class="btn btn-secondary btn-full">
+            Cancel
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const STUDENT_ID = {{ student.student_id }};
+const REQUIRED_COUNT = 30;
+let stream = null;
+let captureCount = 0;
+let capturing = false;
+
+async function startCamera() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+        const video = document.getElementById('videoEl');
+        video.srcObject = stream;
+        video.style.display = 'block';
+        document.getElementById('placeholder').style.display = 'none';
+        
+        document.getElementById('enableBtn').style.display = 'none';
+        const capBtn = document.getElementById('captureBtn');
+        capBtn.style.display = 'block';
+        capBtn.disabled = false;
+        
+        document.getElementById('statusText').innerText = 'Camera ready. Look at the lens.';
+    } catch (err) {
+        alert('Could not access camera. Please allow permissions: ' + err.message);
+    }
+}
+
+async function startCaptureSeq() {
+    if (capturing) return;
+    capturing = true;
+    document.getElementById('captureBtn').disabled = true;
+    document.getElementById('captureBtn').innerText = 'Capturing...';
+    document.getElementById('statusText').innerText = 'Look directly at camera...';
+    
+    // Capture 1 frame every 400ms until 30
+    const captureInterval = setInterval(async () => {
+        if (captureCount >= REQUIRED_COUNT) {
+            clearInterval(captureInterval);
+            finishCapture();
+            return;
+        }
+        await sendFrame();
+    }, 400);
+}
+
+async function sendFrame() {
+    const video = document.getElementById('videoEl');
+    const canvas = document.getElementById('canvasEl');
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
+    
+    // Draw mirrored
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    
+    const frame_b64 = canvas.toDataURL('image/jpeg', 0.8);
+
+    try {
+        const resp = await fetch(`/students/${STUDENT_ID}/capture_frame`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ frame_b64: frame_b64, frame_idx: captureCount + 1 })
+        });
+        const data = await resp.json();
+        if (data.success) {
+            captureCount++;
+            updateProgress();
+        }
+    } catch (e) {
+        console.error("Frame send error:", e);
+    }
+}
+
+function updateProgress() {
+    document.getElementById('countDisplay').innerText = captureCount;
+    const pct = (captureCount / REQUIRED_COUNT) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function finishCapture() {
+    // Stop camera
+    if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+    }
+    document.getElementById('videoEl').style.opacity = '0.5';
+    document.getElementById('captureBtn').style.display = 'none';
+    document.getElementById('statusText').innerText = 'Done!';
+    
+    // Show training button
+    document.getElementById('trainForm').style.display = 'block';
+}
+</script>
+{% endblock %}

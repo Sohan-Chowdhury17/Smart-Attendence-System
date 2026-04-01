@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% block title %}Session Detail{% endblock %}
+{% block page_title %}Session: {{ sess.subject_name }}{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('sessions.list_sessions') }}" class="btn-back" title="Back to Sessions">⬅️</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:1.5rem">
+    <div class="info-grid four-col">
+        <div><span class="label">Subject</span><br><strong>{{ sess.subject_name }} ({{ sess.subject_code }})</strong></div>
+        <div><span class="label">Stream & Year</span><br>{{ sess.department }} — Year {{ sess.year }}</div>
+        <div><span class="label">Time</span><br>{{ sess.start_time }} – {{ sess.end_time }}</div>
+        <div><span class="label">Room</span><br>{{ sess.room }}</div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h3>Attendance Records ({{ attendance|length }})</h3>
+        {% if is_active %}
+        <a href="{{ url_for('attendance.live_attendance', session_id=sess.session_id) }}" class="btn btn-success">▶ Live Recognition</a>
+        {% endif %}
+    </div>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr><th>Roll No</th><th>Name</th><th>Time</th><th>Status</th><th>Confidence</th><th>Method</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+            {% for a in attendance %}
+            <tr>
+                <td><code>{{ a.roll_no }}</code></td>
+                <td>{{ a.student_name }}</td>
+                <td>{{ a.time }}</td>
+                <td>
+                    <span class="badge badge-{% if a.status=='Present' %}success{% elif a.status=='QR' %}info{% else %}danger{% endif %}">
+                        {{ a.status }}
+                    </span>
+                </td>
+                <td>
+                    {% if a.confidence_score > 0 %}
+                    <span title="{{ a.confidence_score }}%">{{ "%.1f"|format(a.confidence_score) }}%</span>
+                    {% else %}—{% endif %}
+                </td>
+                <td><small>{{ a.marked_by }}</small></td>
+                <td>
+                    {% if session.user_role in ['admin','teacher'] %}
+                        {% if a.attendance_id %}
+                        <button class="btn btn-sm btn-warning"
+                                onclick="openOverride({{ a.attendance_id }}, '{{ a.status }}', {{ a.student_id }})">Edit</button>
+                        {% else %}
+                        <button class="btn btn-sm btn-success"
+                                onclick="openOverride(null, 'Absent', {{ a.student_id }})">Mark Present</button>
+                        {% endif %}
+                    {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="empty-row">No attendance recorded yet.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Override Modal -->
+<div id="overrideModal" class="modal" style="display:none">
+    <div class="modal-box">
+        <h3>Manual Override</h3>
+        <form method="POST" id="overrideForm">
+            <input type="hidden" name="session_id" value="{{ sess.session_id }}">
+            <input type="hidden" name="student_id" id="overrideStudentId" value="">
+            <div class="form-group">
+                <label>New Status</label>
+                <select name="new_status" class="form-input">
+                    <option value="Present">Present</option>
+                    <option value="Absent">Absent</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Reason (required)</label>
+                <input type="text" name="reason" required class="form-input" placeholder="e.g. Medical certificate submitted">
+            </div>
+            <div class="form-actions">
+                <button type="button" onclick="document.getElementById('overrideModal').style.display='none'" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openOverride(id, status, studentId) {
+    const modal = document.getElementById('overrideModal');
+    const form  = document.getElementById('overrideForm');
+    const studentInput = document.getElementById('overrideStudentId');
+    
+    studentInput.value = studentId;
+    if (id) {
+        form.action = `/attendance/manual/${id}`;
+        modal.querySelector('[name="new_status"]').value = status === 'Present' ? 'Absent' : 'Present';
+    } else {
+        // For new records, we force the status to Present (as they are currently Absent)
+        form.action = `/attendance/manual_new`; 
+        modal.querySelector('[name="new_status"]').value = 'Present';
+    }
+    modal.style.display = 'flex';
+}
+</script>
+{% endblock %}

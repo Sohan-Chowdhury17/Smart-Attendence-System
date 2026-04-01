@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+
+{% block auth_content %}
+<div class="auth-wrapper">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <span class="logo-icon-lg">🎓</span>
+            <h2>SmartAttend</h2>
+            <p>Smart Attendance System</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}" class="auth-form" autocomplete="off">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+            {% for category, message in messages %}
+            <div class="alert alert-{{ category }}">{{ message }}</div>
+            {% endfor %}
+            {% endif %}
+            {% endwith %}
+
+            {% if attempts >= 3 %}
+            <div class="alert alert-warning">
+                ⚠️ {{ attempts }} failed attempts. Account will be locked after {{ 5 - attempts }} more.
+            </div>
+            {% endif %}
+
+            <div class="form-group">
+                <label for="email">Email Address</label>
+                <input type="email" id="email" name="email" required
+                       placeholder="Enter your email address" class="form-input" autofocus/>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <div class="input-with-toggle">
+                    <input type="password" id="password" name="password" required
+                           placeholder="••••••••" class="form-input"/>
+                    <button type="button" class="toggle-pw" onclick="togglePw()">👁</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function togglePw() {
+    const pw = document.getElementById('password');
+    pw.type = pw.type === 'password' ? 'text' : 'password';
+}
+</script>
+{% endblock %}

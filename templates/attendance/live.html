@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Live Attendance{% endblock %}
+{% block page_title %}Live Face Recognition{% endblock %}
+{% block back_link %}
+<a href="{{ url_for('sessions.session_detail', session_id=sess.session_id) }}" class="btn-back" title="Back to Session Detail">⬅️</a>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.live-container { display:grid; grid-template-columns:1fr 380px; gap:1.5rem; height:calc(100vh - 120px); }
+.camera-panel { background:#0a0a1a; border-radius:12px; overflow:hidden; position:relative; }
+#videoEl { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+#canvasEl { position:absolute; top:0; left:0; width:100%; height:100%; pointer-events:none; }
+.side-panel { display:flex; flex-direction:column; gap:1rem; overflow:hidden; }
+.stats-row { display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; }
+.stat-chip { background:var(--card-bg); border-radius:10px; padding:1rem; text-align:center; }
+.stat-num { font-size:2rem; font-weight:700; }
+.stat-num.green { color:var(--success); }
+.stat-num.red { color:var(--danger); }
+.attendance-list { flex:1; overflow-y:auto; background:var(--card-bg); border-radius:10px; }
+.att-item { display:flex; align-items:center; gap:0.75rem; padding:0.75rem 1rem; border-bottom:1px solid var(--border); animation: fadeIn 0.3s; }
+@keyframes fadeIn { from{opacity:0;transform:translateY(-4px)} to{opacity:1;transform:translateY(0)} }
+.att-avatar { width:38px;height:38px;border-radius:50%;background:var(--primary);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700 }
+.att-meta small { color:var(--text-muted); }
+.confidence-bar { height:4px;border-radius:2px;background:var(--border);margin-top:4px; }
+.confidence-fill { height:100%;border-radius:2px;background:var(--success); }
+.control-bar { display:flex;gap:0.75rem;align-items:center; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="session-banner">
+    <strong>{{ sess.subject_name }}</strong> &nbsp;|&nbsp;
+    Room {{ sess.room }} &nbsp;|&nbsp;
+    {{ sess.session_date }} &nbsp; {{ sess.start_time }}–{{ sess.end_time }}
+</div>
+
+<div class="live-container">
+    <!-- Camera -->
+    <div class="camera-panel">
+        <video id="videoEl" autoplay muted playsinline></video>
+        <canvas id="canvasEl"></canvas>
+        <div id="faceOverlayMsg" style="position:absolute;bottom:1rem;left:1rem;color:#0f0;font-size:0.85rem;font-family:monospace;"></div>
+    </div>
+
+    <!-- Side Panel -->
+    <div class="side-panel">
+        <div class="stats-row">
+            <div class="stat-chip">
+                <div class="stat-num green" id="presentCount">0</div>
+                <div>Present</div>
+            </div>
+            <div class="stat-chip">
+                <div class="stat-num red" id="absentCount">0</div>
+                <div>Absent</div>
+            </div>
+        </div>
+
+        <div class="control-bar">
+            <button id="startBtn" class="btn btn-success" onclick="startCamera()">▶ Start Camera</button>
+            <button id="stopBtn" class="btn btn-danger" onclick="stopCamera()" style="display:none">⏹ Stop</button>
+            <a href="{{ url_for('qr.generate_qr', session_id=sess.session_id) }}" class="btn btn-info">QR Backup</a>
+        </div>
+
+        <div class="attendance-list" id="attendanceList">
+            <div style="padding:1rem;color:var(--text-muted)">
+                Start the camera to begin marking attendance...
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/camera.js') }}"></script>
+<script>
+initLiveAttendance({{ sess.session_id }});
+</script>
+{% endblock %}

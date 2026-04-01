@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+{% block page_title %}Audit Log{% endblock %}
+
+{% block content %}
+<!-- Filters -->
+<div class="card" style="margin-bottom:1rem">
+    <form method="GET" class="filter-form">
+        <div class="form-row">
+            <div class="form-group">
+                <label>Department</label>
+                <select name="department" class="form-input">
+                    <option value="">All Departments</option>
+                    {% for d in depts %}
+                    <option value="{{ d.department }}" {% if sel_dept == d.department %}selected{% endif %}>
+                        {{ d.department }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group" style="width:120px">
+                <label>Year</label>
+                <select name="year" class="form-input">
+                    <option value="">All Years</option>
+                    {% for y in years %}
+                    <option value="{{ y.year }}" {% if sel_year == y.year %}selected{% endif %}>
+                        Year {{ y.year }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">🔍 Filter</button>
+            <a href="{{ url_for('reports.audit_log') }}" class="btn btn-secondary">Reset</a>
+        </div>
+    </form>
+</div>
+
+<div class="card">
+    <div class="card-header"><h3>Manual Attendance Changes ({{ logs|length }})</h3></div>
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr><th>Timestamp</th><th>Student</th><th>Dept</th><th>Year</th><th>Subject</th><th>Date</th>
+                    <th>Changed By</th><th>Old Status</th><th>New Status</th><th>Reason</th></tr>
+            </thead>
+            <tbody>
+            {% for l in logs %}
+            <tr>
+                <td><small>{{ l.timestamp }}</small></td>
+                <td>{{ l.student_name }} ({{ l.roll_no }})</td>
+                <td><small>{{ l.department }}</small></td>
+                <td>{{ l.year }}</td>
+                <td>{{ l.subject_name }}</td>
+                <td>{{ l.date }}</td>
+                <td>{{ l.changed_by_name }}</td>
+                <td><span class="badge badge-warning">{{ l.original_status }}</span></td>
+                <td><span class="badge badge-{% if l.new_status=='Present' %}success{% else %}danger{% endif %}">{{ l.new_status }}</span></td>
+                <td>{{ l.reason or '—' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="10" class="empty-row">No audit records found.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
